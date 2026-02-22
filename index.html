@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>課後照護 月份出勤登記</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f0e8; --card: #faf7f2; --dark: #1a1f2e; --accent: #c0392b;
+    --green: #2d6a4f; --border: #d4cfc5; --text: #2c2c2c; --muted: #888;
+  }
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg); min-height: 100vh;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 40px 20px; gap: 32px; flex-wrap: wrap;
+  }
+  .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 4px; padding: 36px 32px; width: 440px; box-shadow: 4px 4px 0 rgba(26,31,46,0.08); }
+  .right-panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 4px; padding: 36px 32px; width: 720px; box-shadow: 4px 4px 0 rgba(26,31,46,0.08); }
+  .tag { display: inline-block; background: var(--accent); color: #fff; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; padding: 3px 10px; border-radius: 2px; margin-bottom: 10px; }
+  .tag.blue { background: var(--dark); }
+  h1 { font-family: 'Noto Serif TC', serif; font-size: 26px; font-weight: 700; color: var(--dark); }
+  .divider { height: 2px; background: linear-gradient(90deg, var(--dark) 60%, transparent); margin: 16px 0 22px; }
+  .field { margin-bottom: 16px; }
+  .field-label { font-size: 13px; color: var(--text); font-weight: 500; margin-bottom: 6px; display: flex; align-items: baseline; gap: 8px; }
+  .field-label span { font-size: 11px; color: var(--muted); font-weight: 300; font-family: 'Courier New', monospace; }
+  select, input[type="number"], input[type="text"] {
+    width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+    border-radius: 3px; background: #fff; font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px; color: var(--text); appearance: none; outline: none; transition: border-color 0.2s;
+  }
+  select:focus, input:focus { border-color: var(--dark); }
+  .select-wrap { position: relative; }
+  .select-wrap::after { content: '∨'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 13px; color: var(--muted); }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .dashed { border-top: 1px dashed var(--border); margin: 18px 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .attendance-toggle { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--border); border-radius: 3px; overflow: hidden; }
+  .toggle-btn { padding: 12px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 500; border: none; font-family: 'Noto Sans TC', sans-serif; background: #fff; color: var(--muted); transition: all 0.2s; }
+  .toggle-btn.active-yes { background: var(--green); color: #fff; }
+  .toggle-btn.active-no { background: var(--dark); color: #fff; }
+  .submit-btn { width: 100%; padding: 15px; background: var(--dark); color: #fff; border: none; border-radius: 3px; font-family: 'Noto Serif TC', serif; font-size: 16px; font-weight: 600; cursor: pointer; letter-spacing: 0.05em; margin-top: 24px; transition: all 0.2s; }
+  .submit-btn:hover { background: #2d3448; }
+  .submit-btn:active { transform: translateY(1px); }
+  .submit-btn:disabled { background: #999; cursor: not-allowed; }
+  .preview-box { background: #f0ede6; border: 1px solid var(--border); border-radius: 3px; padding: 14px 16px; margin-top: 16px; }
+  .preview-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; color: var(--text); }
+  .preview-row.total { font-weight: 700; font-size: 15px; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; color: var(--dark); }
+  .preview-row.minus { color: var(--accent); }
+  .panel-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .count-badge { font-size: 12px; color: var(--muted); padding-top: 4px; }
+  .filter-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .filter-row .select-wrap { flex: 1; min-width: 130px; }
+  .refresh-btn { padding: 9px 16px; background: var(--dark); color: #fff; border: none; border-radius: 3px; font-family: 'Noto Sans TC', sans-serif; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .refresh-btn:hover { opacity: 0.85; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 6px; }
+  .status-dot.ok { background: var(--green); }
+  .status-dot.err { background: var(--accent); }
+  .status-text { font-size: 12px; color: var(--muted); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 600px; }
+  thead tr { background: var(--dark); color: #fff; }
+  th { padding: 9px 10px; text-align: right; font-weight: 500; font-size: 12px; white-space: nowrap; }
+  th:first-child, th:nth-child(2) { text-align: left; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text); text-align: right; white-space: nowrap; }
+  td:first-child, td:nth-child(2) { text-align: left; }
+  tbody tr { cursor: pointer; transition: background 0.15s; }
+  tbody tr:hover { background: #f0ede6; }
+  .table-footer { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; }
+  .toast { position: fixed; bottom: 30px; right: 30px; background: var(--dark); color: #fff; padding: 12px 24px; border-radius: 4px; font-size: 14px; transform: translateY(80px); opacity: 0; transition: all 0.3s; z-index: 9999; max-width: 320px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { background: var(--accent); }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; margin-top: 4px; }
+  .gas-status-bar { background: #1a1f2e11; border-radius: 3px; padding: 10px 14px; font-size: 12px; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== 左側：表單 ===================== -->
+<div class="panel">
+  <div class="tag">課後照護</div>
+  <h1>月份出勤登記</h1>
+  <div class="divider"></div>
+
+  <div class="two-col">
+    <div class="field">
+      <div class="field-label">姓名 <span>name</span></div>
+      <div class="select-wrap">
+        <select id="nameSelect" onchange="calcPreview()">
+          <option value="">— 請選擇 —</option>
+          <option>廖月櫻</option><option>陳明霞</option><option>翁麗美</option>
+          <option>宋家喬</option><option>郭子綺</option><option>林錦雲</option>
+          <option>吳鈺蘋</option><option>陳渝潔</option><option>鄭錦雪</option>
+          <option>陳正芬</option><option>陳允謙</option><option>余宛庭</option>
+          <option>楊蕙瑀</option><option>楊惠禹</option><option>張芳芳</option>
+          <option>陳敬翔</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">月份 <span>month</span></div>
+      <div class="select-wrap">
+        <select id="monthSelect">
+          <option value="11502">115年2月</option>
+          <option value="11501">115年1月</option>
+          <option value="11412">114年12月</option>
+          <option value="11411">114年11月</option>
+          <option value="11410">114年10月</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">到職日 <span>hire date</span></div>
+    <input type="text" id="hireDate" placeholder="113.12.1">
+  </div>
+
+  <div class="dashed"></div>
+  <div class="section-title">📋 出勤資料</div>
+
+  <div class="two-col">
+    <div class="field">
+      <div class="field-label">安親人數 <span>after-school</span></div>
+      <input type="number" id="anqinCount" placeholder="0" min="0" onchange="calcPreview()">
+    </div>
+    <div class="field">
+      <div class="field-label">美語人數 <span>english</span></div>
+      <input type="number" id="englishCount" placeholder="0" min="0" onchange="calcPreview()">
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="field">
+      <div class="field-label">超時時數 <span>overtime hrs</span></div>
+      <input type="number" id="overtimeHours" placeholder="0" min="0" step="0.5" onchange="calcPreview()">
+    </div>
+    <div class="field">
+      <div class="field-label">請假時數 <span>leave hrs</span></div>
+      <input type="number" id="leaveHours" placeholder="0" min="0" step="0.5" onchange="calcPreview()">
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">是否全勤 <span>full attendance</span></div>
+    <div class="attendance-toggle">
+      <button class="toggle-btn active-yes" id="btnYes" onclick="setAttendance(true)">✓ 全勤</button>
+      <button class="toggle-btn" id="btnNo" onclick="setAttendance(false)">✗ 非全勤</button>
+    </div>
+  </div>
+
+  <div class="dashed"></div>
+
+  <div class="field">
+    <div class="field-label">預支 <span>advance</span></div>
+    <input type="number" id="advance" placeholder="0" min="0" onchange="calcPreview()">
+  </div>
+
+  <!-- 輸入資料摘要 -->
+  <div class="preview-box">
+    <div class="preview-row"><span>姓名</span><span id="s_name">—</span></div>
+    <div class="preview-row"><span>月份</span><span id="s_month">—</span></div>
+    <div class="preview-row"><span>是否全勤</span><span id="s_fullAtt">—</span></div>
+    <div class="preview-row"><span>安親人數</span><span id="s_anqin">—</span></div>
+    <div class="preview-row"><span>美語人數</span><span id="s_english">—</span></div>
+    <div class="preview-row"><span>超時時數</span><span id="s_overtime">—</span></div>
+    <div class="preview-row"><span>請假時數</span><span id="s_leave">—</span></div>
+    <div class="preview-row"><span>預支</span><span id="s_advance">—</span></div>
+  </div>
+
+  <button class="submit-btn" id="submitBtn" onclick="submitRecord()">送出記錄 →</button>
+  <div class="hint" style="margin-top:8px;text-align:center;">同姓名＋同月份送出將覆蓋舊資料</div>
+</div>
+
+<!-- ===================== 右側：試算表 ===================== -->
+<div class="right-panel">
+  <div class="panel-header">
+    <div>
+      <div class="tag blue">資料檢視</div>
+      <h1>試算表記錄</h1>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+      <div class="count-badge" id="countBadge">共 0 筆</div>
+      <div><span class="status-dot" id="statusDot"></span><span class="status-text" id="statusText">未連線</span></div>
+    </div>
+  </div>
+  <div class="divider"></div>
+
+  <!-- GAS 連線狀態 -->
+  <div class="gas-status-bar">
+    <span>🔗 GAS URL：</span>
+    <span id="gasUrlShort" style="font-family:monospace;font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+    <button onclick="document.getElementById('gasSettingArea').style.display='block'" style="background:none;border:1px solid var(--border);border-radius:2px;padding:2px 8px;cursor:pointer;font-size:11px;">修改</button>
+  </div>
+  <div id="gasSettingArea" style="display:none;margin-bottom:14px;">
+    <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveGasUrl()">
+    <div class="hint">修改後按「↺ 從雲端同步」測試連線</div>
+  </div>
+
+  <div class="filter-row">
+    <div class="select-wrap">
+      <select id="filterName" onchange="renderTable()">
+        <option value="">全部姓名</option>
+      </select>
+    </div>
+    <div class="select-wrap">
+      <select id="filterMonth" onchange="renderTable()">
+        <option value="">全部月份</option>
+        <option value="11502">115年2月</option>
+        <option value="11501">115年1月</option>
+        <option value="11412">114年12月</option>
+        <option value="11411">114年11月</option>
+        <option value="11410">114年10月</option>
+      </select>
+    </div>
+    <button class="refresh-btn" onclick="loadFromSheets()">↺ 從雲端同步</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>編號</th><th>姓名</th><th>月份</th>
+          <th>全勤</th><th>安親人數</th><th>美語人數</th>
+          <th>超時時數</th><th>請假時數</th><th>預支</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:32px">尚無記錄，請填寫左側表單送出</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-footer">↑ 點選任一列可載入表單修正</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====================================================
+//  初始化
+// ====================================================
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyXqYGp-cuwQ7aR3PuUT8bHi9iC6Wg3NrBdpirzHZMRTtXg6LV_Kx_JG74u_cxralfKfw/exec';
+let GAS_URL  = localStorage.getItem('gas_url') || DEFAULT_GAS_URL;
+let records  = JSON.parse(localStorage.getItem('payroll_records') || '[]');
+let isFullAttendance = true;
+
+// 顯示 URL
+document.getElementById('gasUrl').value = GAS_URL;
+document.getElementById('gasUrlShort').textContent = GAS_URL.replace('https://script.google.com/macros/s/', '').substring(0, 40) + '...';
+
+renderTable();
+updateFilterOptions();
+calcPreview();
+
+// ====================================================
+//  GAS URL 更新
+// ====================================================
+function saveGasUrl() {
+  GAS_URL = document.getElementById('gasUrl').value.trim();
+  localStorage.setItem('gas_url', GAS_URL);
+  document.getElementById('gasUrlShort').textContent = GAS_URL.replace('https://script.google.com/macros/s/', '').substring(0, 40) + '...';
+}
+
+// ====================================================
+//  JSONP（GET）— 解決從本地 HTML 發出的 CORS 問題
+// ====================================================
+function jsonp(url) {
+  return new Promise((resolve, reject) => {
+    const cbName = '_cb' + Date.now() + Math.floor(Math.random()*1000);
+    const script = document.createElement('script');
+    const timer  = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 15000);
+
+    window[cbName] = (data) => { cleanup(); resolve(data); };
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    script.onerror = () => { cleanup(); reject(new Error('network error')); };
+    const sep = url.includes('?') ? '&' : '?';
+    script.src = url + sep + 'callback=' + cbName + '&t=' + Date.now();
+    document.head.appendChild(script);
+  });
+}
+
+// ====================================================
+//  送出記錄（寫入 GAS）
+// ====================================================
+async function submitRecord() {
+  const name = document.getElementById('nameSelect').value;
+  if (!name) { showToast('請選擇姓名', 'error'); return; }
+
+  const data = collectForm();
+  const btn  = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '送出中…';
+
+  // ① 先存本地
+  const idx = records.findIndex(r => r.name === data.name && r.month === data.month);
+  if (idx >= 0) records[idx] = data;
+  else records.unshift(data);
+  localStorage.setItem('payroll_records', JSON.stringify(records));
+
+  // ② 透過 JSONP GET 方式寫入 GAS（用 action=write 傳遞 JSON 資料）
+  if (GAS_URL) {
+    try {
+      const encoded = encodeURIComponent(JSON.stringify(data));
+      const result  = await jsonp(GAS_URL + '?action=write&data=' + encoded);
+      if (result.status === 'ok') {
+        updateStatus('ok');
+        showToast('✓ 已同步至 Google Sheets：' + result.message);
+      } else {
+        throw new Error(result.message);
+      }
+    } catch (err) {
+      updateStatus('err');
+      showToast('本地已儲存，雲端失敗：' + err.message, 'error');
+    }
+  } else {
+    showToast('✓ 已儲存至本地');
+  }
+
+  renderTable();
+  updateFilterOptions();
+  resetForm();
+  btn.disabled = false;
+  btn.textContent = '送出記錄 →';
+}
+
+// ====================================================
+//  從 Google Sheets 同步（JSONP GET）
+// ====================================================
+async function loadFromSheets() {
+  if (!GAS_URL) { showToast('請先設定 Web App URL', 'error'); return; }
+  showToast('同步中，請稍候…');
+
+  try {
+    const month = document.getElementById('filterMonth').value;
+    const name  = document.getElementById('filterName').value;
+    let url = GAS_URL + '?action=getRecords';
+    if (month) url += '&month=' + month;
+    if (name)  url += '&name='  + encodeURIComponent(name);
+
+    const res = await jsonp(url);
+    if (res.status !== 'ok') throw new Error(res.message);
+
+    records = res.data.map(r => ({
+      name:             r['姓名']       || '',
+      month:            String(r['月份']) || '',
+      hireDate:         r['到職日']     || '',
+      baseSalary:       Number(r['底薪'])         || 31500,
+      fullAttendance:   Number(r['全勤'])          > 0,
+      yearAllowance:    Number(r['年資'])          || 0,
+      anqinCount:       Number(r['安親人數'])      || 0,
+      englishCount:     Number(r['美語人數'])      || 0,
+      englishAllowance: Number(r['美語/輔導津貼']) || 0,
+      otherAllowance:   Number(r['其他津貼'])      || 0,
+      overtimeHours:    Number(r['超時時數'])      || 0,
+      labourInsurance:  Number(r['勞保自付'])      || 0,
+      healthInsurance:  Number(r['健保自付'])      || 0,
+      pension:          Number(r['退休金'])         || 0,
+      leaveHours:       Number(r['請假時數'])      || 0,
+      advance:          Number(r['預支'])           || 0,
+    }));
+
+    localStorage.setItem('payroll_records', JSON.stringify(records));
+    renderTable();
+    updateFilterOptions();
+    updateStatus('ok');
+    showToast('✓ 已同步 ' + records.length + ' 筆記錄');
+  } catch (err) {
+    updateStatus('err');
+    showToast('同步失敗：' + err.message, 'error');
+  }
+}
+
+// ====================================================
+//  試算預覽
+// ====================================================
+function calcPreview() {
+  const name    = document.getElementById('nameSelect').value;
+  const month   = document.getElementById('monthSelect').value;
+  const anqin   = n('anqinCount');
+  const english = n('englishCount');
+  const overtime= n('overtimeHours');
+  const leave   = n('leaveHours');
+  const advance = n('advance');
+
+  const monthLabels = {'11502':'115年2月','11501':'115年1月','11412':'114年12月','11411':'114年11月','11410':'114年10月'};
+
+  setText('s_name',    name    || '—');
+  setText('s_month',   monthLabels[month] || month || '—');
+  setText('s_fullAtt', isFullAttendance ? '✓ 全勤' : '✗ 非全勤');
+  setText('s_anqin',   anqin   || '—');
+  setText('s_english', english || '—');
+  setText('s_overtime',overtime|| '—');
+  setText('s_leave',   leave   || '—');
+  setText('s_advance', advance || '—');
+}
+
+// ====================================================
+//  全勤切換
+// ====================================================
+function setAttendance(val) {
+  isFullAttendance = val;
+  document.getElementById('btnYes').className = 'toggle-btn' + (val ? ' active-yes' : '');
+  document.getElementById('btnNo').className  = 'toggle-btn' + (!val ? ' active-no' : '');
+  calcPreview();
+}
+
+// ====================================================
+//  收集表單
+// ====================================================
+function collectForm() {
+  return {
+    name:             document.getElementById('nameSelect').value,
+    month:            document.getElementById('monthSelect').value,
+    hireDate:         document.getElementById('hireDate').value,
+    fullAttendance:   isFullAttendance,
+    anqinCount:       n('anqinCount'),
+    englishCount:     n('englishCount'),
+    overtimeHours:    n('overtimeHours'),
+    leaveHours:       n('leaveHours'),
+    advance:          n('advance'),
+  };
+}
+
+// ====================================================
+//  重設表單
+// ====================================================
+function resetForm() {
+  ['anqinCount','englishCount','overtimeHours','leaveHours','advance'
+  ].forEach(id => document.getElementById(id).value = '');
+  setAttendance(true);
+  calcPreview();
+}
+
+// ====================================================
+//  載入記錄至表單
+// ====================================================
+function loadRecord(name, month) {
+  const r = records.find(x => x.name === name && String(x.month) === String(month));
+  if (!r) return;
+  document.getElementById('nameSelect').value       = r.name;
+  document.getElementById('monthSelect').value      = r.month;
+  document.getElementById('hireDate').value         = r.hireDate || '';
+  document.getElementById('anqinCount').value       = r.anqinCount     || '';
+  document.getElementById('englishCount').value     = r.englishCount   || '';
+  document.getElementById('overtimeHours').value    = r.overtimeHours  || '';
+  document.getElementById('leaveHours').value       = r.leaveHours     || '';
+  document.getElementById('advance').value          = r.advance  || '';
+  setAttendance(r.fullAttendance);
+  calcPreview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ====================================================
+//  渲染表格
+// ====================================================
+function renderTable() {
+  const fn = document.getElementById('filterName').value;
+  const fm = document.getElementById('filterMonth').value;
+  const filtered = records.filter(r =>
+    (!fn || r.name === fn) && (!fm || String(r.month) === fm)
+  );
+
+  document.getElementById('countBadge').textContent = '共 ' + filtered.length + ' 筆';
+  const tbody = document.getElementById('tableBody');
+
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:28px">尚無符合記錄</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((r, i) => {
+    const c = calcForRow(r);
+    return '<tr onclick="loadRecord(\'' + r.name + '\',\'' + r.month + '\')">' +
+      '<td>' + (i+1) + '</td>' +
+      '<td>' + r.name + '</td>' +
+      '<td>' + monthLabel(r.month) + '</td>' +
+      '<td>' + (r.anqinCount || '-') + '</td>' +
+      '<td>' + (r.englishCount || '-') + '</td>' +
+      '<td>' + fmt(c.anqinAllow) + '</td>' +
+      '<td>' + fmt(c.overtimeAllow) + '</td>' +
+      '<td>' + (c.leaveDeduct ? '-' + fmt(c.leaveDeduct) : '-') + '</td>' +
+      '<td style="font-weight:600">' + (r.total ? fmt(Number(r.total)) : '—') + '</td>' +
+      '<td>' + (r.advance ? '-' + fmt(Number(r.advance)) : '-') + '</td>' +
+      '<td style="font-weight:600;color:var(--green)">' + (r.actual ? fmt(Number(r.actual)) : '—') + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function calcForRow(r) {
+  const anqin   = Number(r.anqinCount) || 0;
+  let anqinAllow = 0;
+  if      (anqin >= 21) anqinAllow = anqin * 1000;
+  else if (anqin >= 16) anqinAllow = anqin * 500;
+  const overtimeAllow = Number(r.overtimeHours) || 0;
+  const leaveDeduct   = Number(r.leaveHours)    || 0;
+  return { anqinAllow, overtimeAllow, leaveDeduct, actual: Number(r.advance) || 0 };
+}
+
+function updateFilterOptions() {
+  const names = [...new Set(records.map(r => r.name).filter(Boolean))];
+  const sel = document.getElementById('filterName');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">全部姓名</option>' +
+    names.map(nm => '<option value="' + nm + '"' + (nm === cur ? ' selected' : '') + '>' + nm + '</option>').join('');
+}
+
+// ====================================================
+//  工具函式
+// ====================================================
+function n(id)        { return Number(document.getElementById(id).value) || 0; }
+function fmt(v)       { return Math.round(v).toLocaleString('zh-TW'); }
+function setText(id, v) { document.getElementById(id).textContent = v; }
+function monthLabel(v) {
+  return {'11502':'115年2月','11501':'115年1月','11412':'114年12月','11411':'114年11月','11410':'114年10月'}[String(v)] || v;
+}
+function updateStatus(state) {
+  const dot  = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  dot.className  = 'status-dot' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '');
+  text.textContent = state === 'ok' ? '已連線 Google Sheets' : state === 'err' ? '連線失敗' : '未連線';
+}
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type === 'error' ? ' error' : '') + ' show';
+  setTimeout(() => { t.className = 'toast'; }, 4000);
+}
+</script>
+</body>
+</html>
